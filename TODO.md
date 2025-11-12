@@ -1,4 +1,4 @@
-rsshub/
+wheres-my-pizza/
 ├── cmd/
 │   └── main.go
 │
