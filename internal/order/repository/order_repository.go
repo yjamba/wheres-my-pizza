@@ -1,4 +1,121 @@
 package repository
 
+import (
+	"context"
+	"wheres-my-pizza/internal/order/domain/models"
+	"wheres-my-pizza/internal/order/domain/ports"
+	shared "wheres-my-pizza/internal/shared/postgres"
+)
+
 type OrderRepository struct {
+	db *shared.DB
+}
+
+func NewOrderRepository(db *shared.DB) ports.OrderRepository {
+	return &OrderRepository{
+		db: db,
+	}
+}
+
+func (o *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, error) {
+	tx, err := o.db.GetConn().BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	defer tx.Rollback()
+
+	orderQuery := `SELECT * FROM orders WHERE id = $1`
+	row := tx.QueryRowContext(ctx, orderQuery, id)
+
+	var order models.Order
+	if err := row.Scan(
+		&order.ID,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+		&order.Number,
+		&order.CustomerName,
+		&order.Type,
+		&order.TableNumber,
+		&order.DeliveryAddress,
+		&order.TotalAmount,
+		&order.Priority,
+		&order.Status,
+		&order.ProcessedBy,
+		&order.CompletedAt,
+	); err != nil {
+		return nil, err
+	}
+
+	orderItemsQuery := `SELECT * FROM order_items WHERE order_id = $1`
+	rows, err := tx.QueryContext(ctx, orderItemsQuery, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item models.OrderItem
+		if err := rows.Scan(
+			&item.ID,
+			&item.CreatedAt,
+			&item.OrderID,
+			&item.Name,
+			&item.Quantity,
+			&item.Price,
+		); err != nil {
+			return nil, err
+		}
+		order.OrderItems = append(order.OrderItems, &item)
+	}
+
+	return &order, nil
+}
+
+func (o *OrderRepository) Save(ctx context.Context, order *models.Order) error {
+	tx, err := o.db.GetConn().BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	defer tx.Rollback()
+
+	orderQuery := `INSERT INTO orders (created_at, updated_at, number, customer_name, type, table_number, delivery_address, total_amount, priority, status, processed_by, completed_at) 
+	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`
+
+	err = tx.QueryRowContext(ctx, orderQuery,
+		order.CreatedAt,
+		order.UpdatedAt,
+		order.Number,
+		order.CustomerName,
+		order.Type,
+		order.TableNumber,
+		order.DeliveryAddress,
+		order.TotalAmount,
+		order.Priority,
+		order.Status,
+		order.ProcessedBy,
+		order.CompletedAt,
+	).Scan(&order.ID)
+	if err != nil {
+		return err
+	}
+
+	for _, item := range order.OrderItems {
+		itemQuery := `INSERT INTO order_items (created_at, order_id, name, quantity, price) 
+		VALUES ($1, $2, $3, $4, $5) RETURNING id`
+
+		err = tx.QueryRowContext(ctx, itemQuery,
+			item.CreatedAt,
+			order.ID,
+			item.Name,
+			item.Quantity,
+			item.Price,
+		).Scan(&item.ID)
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

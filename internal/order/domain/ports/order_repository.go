@@ -1,4 +1,11 @@
 package ports
 
+import (
+	"context"
+	"wheres-my-pizza/internal/order/domain/models"
+)
+
 type OrderRepository interface {
+	Save(ctx context.Context, order *models.Order) error
+	GetByID(ctx context.Context, id int) (*models.Order, error)
 }
