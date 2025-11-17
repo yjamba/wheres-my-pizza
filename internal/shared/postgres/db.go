@@ -1,0 +1,22 @@
+package postgres
+
+import (
+	"database/sql"
+
+	_ "github.com/jackc/pgx/v5"
+)
+
+type DB struct {
+	connectionString string
+	conn             *sql.DB
+}
+
+func NewDB(connectionString string) *DB {
+	return &DB{
+		connectionString: connectionString,
+	}
+}
+
+func (db *DB) GetConn() *sql.DB {
+	return db.conn
+}
