@@ -10,13 +10,13 @@ type Order struct {
 
 	Number          string
 	CustomerName    string
-	Type            string
+	Type            OrderType
 	TableNumber     int
 	DeliveryAddress string
 
 	TotalAmount float64
 	Priority    int
-	Status      string
+	Status      OrderStatus
 	ProcessedBy string
 	CompletedAt time.Time
 

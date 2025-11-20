@@ -6,6 +6,6 @@ import (
 )
 
 type OrderRepository interface {
-	Save(ctx context.Context, order *models.Order) error
-	GetByID(ctx context.Context, id int) (*models.Order, error)
+	Save(ctx context.Context, order *models.Order) (string, error)
+	GetByID(ctx context.Context, id string) (*models.Order, error)
 }
