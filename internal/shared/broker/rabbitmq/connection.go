@@ -14,11 +14,11 @@ type RMQ struct {
 func New(connectionString string) (*RMQ, error) {
 	conn, err := amqp.Dial(connectionString)
 	if err != nil {
-		fmt.Errorf("")
+		return nil, err
 	}
 	ch, err := conn.Channel()
 	if err != nil {
-		fmt.Errorf("")
+		return nil, fmt.Errorf("failed to open a channel: %w", err)
 	}
 	return &RMQ{
 		Conn: conn,
