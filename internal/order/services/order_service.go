@@ -38,7 +38,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 	}
 
 	if order.Type != models.OrderTypeDineIn &&
-		order.Type != models.OrderTypeTakeaway &&
+		order.Type != models.OrderTypeTakeout &&
 		order.Type != models.OrderTypeDelivery {
 		return "", ErrInvalidOrderType
 	}
@@ -66,6 +66,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 		totalAmount += item.Price * float64(item.Quantity)
 	}
 
+	order.Status = models.OrderStatusPending
 	order.TotalAmount = totalAmount
 
 	orderNumber, err := s.orderRepo.Save(ctx, order)
