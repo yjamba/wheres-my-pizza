@@ -14,6 +14,6 @@ type OrderType string
 
 const (
 	OrderTypeDineIn   OrderType = "dine-in"
-	OrderTypeTakeaway OrderType = "takeaway"
+	OrderTypeTakeout  OrderType = "takeout"
 	OrderTypeDelivery OrderType = "delivery"
 )

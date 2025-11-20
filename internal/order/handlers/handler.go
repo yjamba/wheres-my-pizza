@@ -9,10 +9,10 @@ import (
 )
 
 type OrderHandler struct {
-	service services.OrderService
+	service *services.OrderService
 }
 
-func NewOrderHandler(service services.OrderService) *OrderHandler {
+func NewOrderHandler(service *services.OrderService) *OrderHandler {
 	return &OrderHandler{
 		service: service,
 	}
@@ -28,6 +28,19 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	if err := decoder.Decode(&orderRequest); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
+	}
+
+	order = &models.Order{
+		CustomerName: orderRequest.CustomerName,
+		Type:         models.OrderType(orderRequest.OrderType),
+	}
+
+	for _, itemReq := range orderRequest.OrderItems {
+		order.OrderItems = append(order.OrderItems, &models.OrderItem{
+			Name:     itemReq.Name,
+			Quantity: itemReq.Quantity,
+			Price:    itemReq.Price,
+		})
 	}
 
 	id, err := h.service.CreateOrder(r.Context(), order)

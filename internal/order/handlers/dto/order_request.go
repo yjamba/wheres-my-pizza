@@ -3,7 +3,7 @@ package dto
 type OrderRequest struct {
 	CustomerName string             `json:"customer_name"`
 	OrderType    string             `json:"order_type"`
-	OrderItems   []OrderItemRequest `json:"order_items"`
+	OrderItems   []OrderItemRequest `json:"items"`
 }
 
 type OrderItemRequest struct {

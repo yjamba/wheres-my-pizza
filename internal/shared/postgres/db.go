@@ -3,7 +3,7 @@ package postgres
 import (
 	"database/sql"
 
-	_ "github.com/jackc/pgx/v5"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type DB struct {
@@ -23,7 +23,19 @@ func (db *DB) Connect() error {
 		return err
 	}
 
+	if err := conn.Ping(); err != nil {
+		conn.Close()
+		return err
+	}
+
 	db.conn = conn
+	return nil
+}
+
+func (db *DB) Close() error {
+	if db.conn != nil {
+		return db.conn.Close()
+	}
 	return nil
 }
 
