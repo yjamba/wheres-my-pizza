@@ -3,6 +3,7 @@ module wheres-my-pizza
 go 1.24.2
 
 require github.com/jackc/pgx/v5 v5.7.6
+require github.com/rabbitmq/amqp091-go v1.10.0
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
