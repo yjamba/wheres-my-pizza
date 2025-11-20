@@ -1,6 +1,6 @@
 wheres-my-pizza/
 ├── cmd/
-│   └── main.go
+│   └── main.go         
 │
 ├── internal/
 │   ├── app/              # точка сборки приложения
