@@ -46,7 +46,7 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(dto.OrderResponse{
 		OrderNumber: order.Number,
-		Status:      order.Status,
+		Status:      string(order.Status),
 		TotalAmount: order.TotalAmount,
 	})
 }

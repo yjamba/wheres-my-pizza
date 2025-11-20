@@ -17,6 +17,16 @@ func NewDB(connectionString string) *DB {
 	}
 }
 
+func (db *DB) Connect() error {
+	conn, err := sql.Open("pgx", db.connectionString)
+	if err != nil {
+		return err
+	}
+
+	db.conn = conn
+	return nil
+}
+
 func (db *DB) GetConn() *sql.DB {
 	return db.conn
 }
