@@ -15,7 +15,7 @@ services:
       - ./migrations:/docker-entrypoint-initdb.d
 
   rabbitmq:
-    image: rabbitmq:latest
+    image: rabbitmq:3-management
     environment:
       - RABBITMQ_DEFAULT_USER=${RABBIT_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBIT_PASSWORD}

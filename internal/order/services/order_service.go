@@ -2,8 +2,11 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"time"
 	"wheres-my-pizza/internal/order/domain/models"
 	"wheres-my-pizza/internal/order/domain/ports"
 )
@@ -61,11 +64,49 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 		}
 	}
 
+	if order.Type == models.OrderTypeDelivery {
+		if order.TableNumber != 0 {
+			return "", errors.New("table number must be zero for delivery orders")
+		}
+
+		if order.DeliveryAddress == "" {
+			return "", errors.New("delivery address is required for delivery orders")
+		}
+
+		if len(order.DeliveryAddress) < 10 {
+			return "", errors.New("invalid delivery address")
+		}
+	}
+
+	if order.Type == models.OrderTypeDineIn {
+		if order.DeliveryAddress != "" {
+			return "", errors.New("delivery address must be empty for dine-in orders")
+		}
+
+		tableNumber := s.orderRepo.GetAvailableTable(ctx)
+		if tableNumber == -1 {
+			return "", errors.New("no available tables")
+		}
+
+		order.TableNumber = tableNumber
+	}
+
 	totalAmount := 0.0
 	for _, item := range order.OrderItems {
+		item.CreatedAt = time.Now()
 		totalAmount += item.Price * float64(item.Quantity)
 	}
 
+	if totalAmount > 100.0 {
+		order.Priority = 10
+	} else if totalAmount > 50.0 {
+		order.Priority = 5
+	} else {
+		order.Priority = 1
+	}
+
+	order.CreatedAt = time.Now()
+	order.UpdatedAt = time.Now()
 	order.Status = models.OrderStatusPending
 	order.TotalAmount = totalAmount
 
@@ -74,9 +115,18 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 		return "", err
 	}
 
-	// if err := s.publisher.Publish(ctx, "Orders", []byte(orderNumber)); err != nil {
-	// 	return "", err
-	// }
+	key := fmt.Sprintf("kitchen.%s.%d", order.Type, order.Priority)
+
+	data, err := json.Marshal(order)
+	if err != nil {
+		slog.Error("", "error", err.Error())
+		return "", err
+	}
+
+	if err := s.publisher.Publish(models.OrderExchange, key, data); err != nil {
+		slog.Error("", "error", err.Error())
+		return "", err
+	}
 
 	return orderNumber, nil
 }

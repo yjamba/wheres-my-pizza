@@ -1,5 +1,9 @@
 package models
 
+const (
+	MaxTableNumber = 100
+)
+
 type OrderStatus string
 
 const (

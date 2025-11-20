@@ -1,8 +1,6 @@
 package ports
 
-import "context"
-
 type Publisher interface {
-	Publish(ctx context.Context, queue string, message []byte) error
+	Publish(exchange, key string, body []byte) error
 	Close() error
 }

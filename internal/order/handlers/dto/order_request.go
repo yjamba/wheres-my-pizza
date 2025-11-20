@@ -1,9 +1,11 @@
 package dto
 
 type OrderRequest struct {
-	CustomerName string             `json:"customer_name"`
-	OrderType    string             `json:"order_type"`
-	OrderItems   []OrderItemRequest `json:"items"`
+	CustomerName    string             `json:"customer_name"`
+	OrderType       string             `json:"order_type"`
+	TableNumber     int                `json:"table_number,omitempty"`
+	DeliveryAddress string             `json:"delivery_address,omitempty"`
+	OrderItems      []OrderItemRequest `json:"items"`
 }
 
 type OrderItemRequest struct {

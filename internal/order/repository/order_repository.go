@@ -133,6 +133,32 @@ func (o *OrderRepository) Save(ctx context.Context, order *models.Order) (string
 	return orderNumber, nil
 }
 
+func (o *OrderRepository) GetAvailableTable(ctx context.Context) int {
+	occupiedTables := make(map[int]bool)
+	query := `SELECT table_number FROM orders WHERE type = 'Dine-In' AND status IN ('Pending', 'In-Progress')`
+	rows, err := o.db.GetConn().QueryContext(ctx, query)
+	if err != nil {
+		return -1
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var tableNumber int
+		if err := rows.Scan(&tableNumber); err != nil {
+			return -1
+		}
+		occupiedTables[tableNumber] = true
+	}
+
+	for i := 1; i <= models.MaxTableNumber; i++ {
+		if !occupiedTables[i] {
+			return i
+		}
+	}
+
+	return -1
+}
+
 func (o *OrderRepository) getNextOrderNumber(ctx context.Context, day time.Time) (int, error) {
 	var count int
 	query := `SELECT COUNT(*) FROM orders WHERE created_at::date = $1::date`

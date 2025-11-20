@@ -6,14 +6,21 @@ import (
 	"wheres-my-pizza/internal/order/handlers"
 	"wheres-my-pizza/internal/order/repository"
 	"wheres-my-pizza/internal/order/services"
+	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 	"wheres-my-pizza/internal/shared/postgres"
 )
 
 func main() {
-	const connectionString = "postgres://wheres-my-pizza:wheresmypizza@localhost:5432/wheres-my-pizza-db?sslmode=disable"
+	const postgresConnectionString = "postgres://wheres-my-pizza:wheresmypizza@localhost:5432/wheres-my-pizza-db?sslmode=disable"
+	const rabbitmqConnectionString = "amqp://wheres-my-pizza:wheresmypizza@localhost:5672/%2F"
 
-	db := postgres.NewDB(connectionString)
-	defer db.Close()
+	rabbit, err := rabbitmq.New(rabbitmqConnectionString)
+	if err != nil {
+		fmt.Println(err.Error())
+		os.Exit(1)
+	}
+
+	db := postgres.NewDB(postgresConnectionString)
 
 	if err := db.Connect(); err != nil {
 		fmt.Println(err.Error())
@@ -21,7 +28,7 @@ func main() {
 	}
 
 	orderRepo := repository.NewOrderRepository(db)
-	orderService := services.NewOrderService(orderRepo, nil, nil)
+	orderService := services.NewOrderService(orderRepo, rabbit, nil)
 
 	handler := handlers.NewOrderHandler(orderService)
 	routes := handlers.NewRouteHandler(handler)
