@@ -9,6 +9,7 @@ import (
 	"time"
 	"wheres-my-pizza/internal/order/domain/models"
 	"wheres-my-pizza/internal/order/domain/ports"
+	"wheres-my-pizza/internal/shared/broker/messages"
 )
 
 var (
@@ -117,13 +118,31 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 
 	key := fmt.Sprintf("kitchen.%s.%d", order.Type, order.Priority)
 
-	data, err := json.Marshal(order)
+	message := messages.OrderMessage{
+		OrderNumber:     orderNumber,
+		CustomerName:    order.CustomerName,
+		OrderType:       string(order.Type),
+		TableNumber:     order.TableNumber,
+		DeliveryAddress: order.DeliveryAddress,
+		TotalAmount:     order.TotalAmount,
+		Priority:        order.Priority,
+	}
+
+	for _, item := range order.OrderItems {
+		message.Items = append(message.Items, messages.OrderItemMessage{
+			Name:     item.Name,
+			Quantity: item.Quantity,
+			Price:    item.Price,
+		})
+	}
+
+	data, err := json.Marshal(message)
 	if err != nil {
 		slog.Error("", "error", err.Error())
 		return "", err
 	}
 
-	if err := s.publisher.Publish(models.OrderExchange, key, data); err != nil {
+	if err := s.publisher.Publish(messages.OrderExchange, key, data); err != nil {
 		slog.Error("", "error", err.Error())
 		return "", err
 	}

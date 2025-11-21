@@ -1,4 +1,4 @@
-package broker
+package messages
 
 type OrderMessage struct {
 	OrderNumber     string             `json:"order_number"`
