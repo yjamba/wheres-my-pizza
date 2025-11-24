@@ -11,17 +11,17 @@ import (
 func (r *RMQ) Consume(queueName, consumerTag string) (<-chan amqp.Delivery, error) {
 	_, err := r.Ch.QueueDeclare(
 		queueName,
-		true,  //durable
+		true,  // durable
 		false, // autoDelete
 		false, // exclusive
 		false, // noWait
-		nil,   //argument
+		nil,   // argument
 	)
 	if err != nil {
 		return nil, fmt.Errorf("")
 	}
 	err = r.Ch.Qos(
-		1,     //prefetch
+		1,     // prefetch
 		0,     // prefetchsize
 		false, // global
 	)
