@@ -53,15 +53,13 @@ func (s *StatusLogRepository) Save(ctx context.Context, status *models.OrderStat
 
 func (s *StatusLogRepository) SaveWithTx(ctx context.Context, tx *sql.Tx, status *models.OrderStatusLog) error {
 	query := `
-    INSERT INTO order_status_logs (order_id, status, changed_by, notes) 
+    INSERT INTO order_status_log (order_id, status, changed_by, notes) 
     VALUES ($1, $2, $3, $4)`
 
 	_, err := tx.ExecContext(ctx, query,
-		status.CreatedAt,
 		status.OrderID,
 		status.Status,
 		status.ChangedBy,
-		status.ChangeAt,
 		status.Notes,
 	)
 	return err

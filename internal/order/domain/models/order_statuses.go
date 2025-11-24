@@ -25,10 +25,10 @@ const (
 )
 
 type OrderStatusLog struct {
-	ID int
+	ID uint64
 
 	CreatedAt time.Time
-	OrderID   string
+	OrderID   uint64
 	Status    OrderStatus
 
 	ChangedBy string
