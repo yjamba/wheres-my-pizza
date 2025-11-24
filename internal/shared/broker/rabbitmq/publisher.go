@@ -18,7 +18,7 @@ func (r *RMQ) Publish(exchange, key string, body []byte) error {
 	err := r.Ch.PublishWithContext(ctx,
 		exchange,
 		key,
-		false, //mandatory
+		false, // mandatory
 		false, // imeddiate
 		amqp.Publishing{
 			ContentType:  "application/json",
