@@ -11,12 +11,14 @@ import (
 )
 
 type OrderRepository struct {
-	db *shared.DB
+	db            *shared.DB
+	statusLogRepo ports.StatusRepository
 }
 
-func NewOrderRepository(db *shared.DB) ports.OrderRepository {
+func NewOrderRepository(db *shared.DB, statusLogRepo ports.StatusRepository) ports.OrderRepository {
 	return &OrderRepository{
-		db: db,
+		db:            db,
+		statusLogRepo: statusLogRepo,
 	}
 }
 
@@ -125,6 +127,18 @@ func (o *OrderRepository) Save(ctx context.Context, order *models.Order) (string
 		if err != nil {
 			return "", err
 		}
+	}
+
+	statusLog := &models.OrderStatusLog{
+		OrderID:   order.Number,
+		Status:    order.Status,
+		ChangedBy: "system",
+		Notes:     "Order created",
+	}
+
+	err = o.statusLogRepo.SaveWithTx(ctx, tx, statusLog)
+	if err != nil {
+		return "", err
 	}
 
 	if err := tx.Commit(); err != nil {

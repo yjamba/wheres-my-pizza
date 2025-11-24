@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 const (
 	MaxTableNumber = 100
 )
@@ -21,3 +23,15 @@ const (
 	OrderTypeTakeout  OrderType = "takeout"
 	OrderTypeDelivery OrderType = "delivery"
 )
+
+type OrderStatusLog struct {
+	ID int
+
+	CreatedAt time.Time
+	OrderID   string
+	Status    OrderStatus
+
+	ChangedBy string
+	ChangeAt  time.Time
+	Notes     string
+}
