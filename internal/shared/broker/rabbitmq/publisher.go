@@ -3,6 +3,7 @@ package rabbitmq
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -11,19 +12,23 @@ import (
 func (r *RMQ) Publish(exchange, key string, body []byte) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
+
+	slog.Info("publishing message", "exchange", exchange, "key", key)
+
 	err := r.Ch.PublishWithContext(ctx,
 		exchange,
 		key,
-		false, //mandatory
+		false, // mandatory
 		false, // imeddiate
 		amqp.Publishing{
-			ContentType: "application/json",
-			Body:        body,
-			Timestamp:   time.Now(),
+			ContentType:  "application/json",
+			Body:         body,
+			Timestamp:    time.Now(),
+			DeliveryMode: amqp.Persistent,
 		},
 	)
 	if err != nil {
-		fmt.Errorf("")
+		return fmt.Errorf("failed to publish a message: %w", err)
 	}
 	return nil
 }
