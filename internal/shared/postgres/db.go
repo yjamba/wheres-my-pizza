@@ -7,18 +7,18 @@ import (
 )
 
 type DB struct {
-	connectionString string
-	conn             *sql.DB
+	config *DBConfig
+	conn   *sql.DB
 }
 
-func NewDB(connectionString string) *DB {
+func NewDB(config *DBConfig) *DB {
 	return &DB{
-		connectionString: connectionString,
+		config: config,
 	}
 }
 
 func (db *DB) Connect() error {
-	conn, err := sql.Open("pgx", db.connectionString)
+	conn, err := sql.Open("pgx", db.config.GetConnectionString())
 	if err != nil {
 		return err
 	}
