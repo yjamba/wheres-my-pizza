@@ -2,21 +2,23 @@ package service
 
 import (
 	"context"
-	"wheres-my-pizza/internal/kitchen/repository"
+	"log/slog"
+	"wheres-my-pizza/internal/kitchen/domain/ports"
 )
 
-type KitchenService interface {
-	ProcessOrder(ctx context.Context, )
-	GetCookingTime(ctx context.Context, )
-}
-
 type kitchenService struct {
-	repo *repository.KitchenRepository
+	repo      ports.KitchenRepository
+	consumer  ports.Consumer
+	publisher ports.Publisher
+	logger    *slog.Logger
 }
 
-func NewKitchenService(repo *repository.KitchenRepository) *kitchenService {
+func NewKitchenService(repo ports.KitchenRepository, consumer ports.Consumer, publisher ports.Publisher, logger *slog.Logger) *kitchenService {
 	return &kitchenService{
-		repo: repo,
+		repo:      repo,
+		consumer:  consumer,
+		publisher: publisher,
+		logger:    logger,
 	}
 }
 

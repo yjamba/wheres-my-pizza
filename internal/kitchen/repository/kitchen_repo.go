@@ -2,24 +2,23 @@ package repository
 
 import (
 	"context"
-	"wheres-my-pizza/internal/kitchen/service"
+	"wheres-my-pizza/internal/kitchen/domain/ports"
+	shared "wheres-my-pizza/internal/shared/postgres"
 )
 
-type KitchenRepository interface {
-}
-
 type kitchenRepository struct {
-	service service.KitchenService
+	db            *shared.DB
+	statusLogRepo ports.StatusLogRepo
 }
 
-func NewKitchenRepo(service *service.kitchenService) *kitchenRepository {
-	return &kitchenRepository{service: service}
+func NewKitchenRepo(db *shared.DB, statustLogRepo ports.StatusLogRepo) *kitchenRepository {
+	return &kitchenRepository{db: db}
 }
 
-func (k *kitchenRepository)ProcessOrder(ctx context.Context) {
+func (k *kitchenRepository) ProcessOrder(ctx context.Context) {
 
 }
 
-func (k *kitchenRepository)GetCookingTime(ctx context.Context) {
+func (k *kitchenRepository) GetCookingTime(ctx context.Context) {
 
 }
