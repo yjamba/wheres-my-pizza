@@ -1,0 +1,63 @@
+package commnads
+
+import (
+	"flag"
+	"fmt"
+	"strconv"
+	"wheres-my-pizza/internal/order/handlers"
+	"wheres-my-pizza/internal/order/handlers/middleware"
+	"wheres-my-pizza/internal/order/services"
+	"wheres-my-pizza/internal/shared/logger"
+)
+
+type OrderCommand struct {
+	orderService *services.OrderService
+	server       *handlers.Server
+
+	port          string
+	maxConcurrent int
+}
+
+func NewOrderCommand(orderService *services.OrderService) CLICommand {
+	return &OrderCommand{
+		orderService: orderService,
+	}
+}
+
+// Init implements CLICommand.
+func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
+	port := flagSet.Int("port", 3000, "Port to run the order service on")
+	maxConcurrent := flagSet.Int("max-concurrent", 50, "Maximum number of concurrent orders to process")
+
+	if *port < 0 || *port > 65535 {
+		return fmt.Errorf("invalid port number: %d", *port)
+	}
+
+	if *maxConcurrent <= 0 {
+		return fmt.Errorf("max-concurrent must be greater than 0")
+	}
+
+	o.port = strconv.Itoa(*port)
+	o.maxConcurrent = *maxConcurrent
+
+	if o.port == "" {
+		o.port = "3000"
+	}
+
+	handler := handlers.NewOrderHandler(o.orderService)
+	middleware := middleware.NewConcurrencyLimiter(o.maxConcurrent)
+	routes := handlers.NewRouteHandler(handler, middleware)
+	o.server = handlers.NewServer(routes, o.port)
+
+	return nil
+}
+
+// Execute implements CLICommand.
+func (o *OrderCommand) Execute() error {
+	logger.Log.Info(fmt.Sprintf("Starting order service on port %s with max %d concurrent orders", o.port, o.maxConcurrent))
+	if err := o.server.StartServer(); err != nil {
+		return fmt.Errorf("failed to start order service: %w", err)
+	}
+
+	return nil
+}

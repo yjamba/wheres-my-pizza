@@ -2,19 +2,19 @@ package handlers
 
 import "net/http"
 
-type server struct {
+type Server struct {
 	routeHandler *RouteHandler
 	port         string
 }
 
-func NewServer(routeHandler *RouteHandler, port string) *server {
-	return &server{
+func NewServer(routeHandler *RouteHandler, port string) *Server {
+	return &Server{
 		routeHandler: routeHandler,
 		port:         port,
 	}
 }
 
-func (s *server) StartServer() error {
+func (s *Server) StartServer() error {
 	handler := s.routeHandler.RegisterRoutes()
 	server := http.Server{
 		Addr:    ":" + s.port,
