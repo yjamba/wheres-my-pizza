@@ -1,6 +1,10 @@
 package app
 
 import (
+	"flag"
+	"fmt"
+	"os"
+	"wheres-my-pizza/internal/app/commnads"
 	"wheres-my-pizza/internal/app/config"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 	"wheres-my-pizza/internal/shared/postgres"
@@ -35,6 +39,36 @@ func (a *App) Init() error {
 }
 
 func (a *App) Run() error {
-	// Application logic to start services goes here
+	global := flag.NewFlagSet("global", flag.ContinueOnError)
+	mode := global.String("mode", "", "Mode to run the application in (e.g., 'order-service', 'kitchen-service')")
+
+	if err := global.Parse(os.Args[1:]); err != nil {
+		return err
+	}
+	if *mode == "" {
+		return fmt.Errorf("mode is empty; usage: --mode=<order-service|kitchen-service> [args...]")
+	}
+
+	var command commnads.CLICommand
+
+	switch *mode {
+	case "order-service":
+		command = commnads.NewOrderCommand()
+	case "kitchen-service":
+		// Initialize and run kitchen service
+	default:
+		return fmt.Errorf("Unknown mode: %s", *mode)
+	}
+
+	flagSet := flag.NewFlagSet(*mode, flag.ExitOnError)
+	command.Init(flagSet)
+	if err := flagSet.Parse(global.Args()); err != nil {
+		return err
+	}
+
+	if err := command.Execute(); err != nil {
+		return err
+	}
+
 	return nil
 }
