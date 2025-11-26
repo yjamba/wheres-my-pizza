@@ -18,23 +18,15 @@ func main() {
 
 	app := app.NewApp(config)
 
-	if err := app.Run(); err != nil {
-		logger.Log.Error(fmt.Sprintf("Failed to run app: %v", err))
-		os.Exit(1)
-	}
-
 	if err := app.Init(); err != nil {
 		logger.Log.Error(fmt.Sprintf("Failed to initialize app: %v", err))
 		os.Exit(1)
 	}
 
-	// rabbit, err := rabbitmq.New(config.BrokerConfig)
-	// if err != nil {
-	// 	fmt.Println(err.Error())
-	// 	os.Exit(1)
-	// }
-
-	// db := postgres.NewDB(config.DB)
+	if err := app.Run(); err != nil {
+		logger.Log.Error(fmt.Sprintf("Failed to run app: %v", err))
+		os.Exit(1)
+	}
 
 	// if err := db.Connect(); err != nil {
 	// 	fmt.Println(err.Error())
@@ -43,8 +35,8 @@ func main() {
 
 	// statusRep := repository.NewStatusLogRepository(db, logger.Log)
 	// orderRepo := repository.NewOrderRepository(db, statusRep)
-	// orderService := services.NewOrderService(orderRepo, rabbit, logger.Log)
 
+	// orderService := services.NewOrderService(orderRepo, rabbit, logger.Log)
 	// handler := handlers.NewOrderHandler(orderService)
 	// middleware := middleware.NewConcurrencyLimiter(50)
 	// routes := handlers.NewRouteHandler(handler, middleware)

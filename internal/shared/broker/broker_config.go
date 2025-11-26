@@ -10,5 +10,7 @@ type BrokerConfig struct {
 
 func (rc *BrokerConfig) GetConnectionString() string {
 	return "amqp://" + rc.User + ":" + rc.Password + "@" + rc.Host + ":" +
-		rc.Port + "/" + rc.VHost
+		rc.Port + "/%2f"
 }
+
+// "amqp://wheres-my-pizza:wheresmypizza@localhost:5672/%2F"
