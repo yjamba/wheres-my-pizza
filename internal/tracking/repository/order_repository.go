@@ -8,10 +8,10 @@ import (
 )
 
 type OrderRepository struct {
-	db postgres.DB
+	db *postgres.DB
 }
 
-func NewOrderRepository(db postgres.DB) ports.OrderRepository {
+func NewOrderRepository(db *postgres.DB) ports.OrderRepository {
 	return &OrderRepository{
 		db: db,
 	}

@@ -6,10 +6,10 @@ import (
 )
 
 type WorkerHandler struct {
-	workerService services.WorkerService
+	workerService *services.WorkerService
 }
 
-func NewWorkerHandler(workerService services.WorkerService) *WorkerHandler {
+func NewWorkerHandler(workerService *services.WorkerService) *WorkerHandler {
 	return &WorkerHandler{
 		workerService: workerService,
 	}
