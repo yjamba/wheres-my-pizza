@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"net/http"
-	"wheres-my-pizza/internal/notification/services"
+	"wheres-my-pizza/internal/tracking/services"
 )
 
 type WorkerHandler struct {

@@ -2,7 +2,7 @@ package handler
 
 import (
 	"net/http"
-	"wheres-my-pizza/internal/notification/handler/handlers"
+	"wheres-my-pizza/internal/tracking/handler/handlers"
 )
 
 type RouteHandler struct {

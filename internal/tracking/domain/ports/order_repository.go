@@ -2,7 +2,7 @@ package ports
 
 import (
 	"context"
-	"wheres-my-pizza/internal/notification/domain/models"
+	"wheres-my-pizza/internal/tracking/domain/models"
 )
 
 type OrderRepository interface {

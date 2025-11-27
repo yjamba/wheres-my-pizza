@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"wheres-my-pizza/internal/notification/domain/ports"
+	"wheres-my-pizza/internal/tracking/domain/ports"
 )
 
 const (
