@@ -1,5 +1,7 @@
 package messages
 
+import "time"
+
 type OrderMessage struct {
 	OrderNumber     string             `json:"order_number"`
 	CustomerName    string             `json:"customer_name"`
@@ -15,4 +17,11 @@ type OrderItemMessage struct {
 	Name     string  `json:"name"`
 	Quantity int     `json:"quantity"`
 	Price    float64 `json:"price"`
+}
+
+type KitchenUpdateMessage struct {
+	OrderNumber string
+	Status      string // прогресс
+	ProcessedBy string // повар
+	Completed   time.Time
 }
