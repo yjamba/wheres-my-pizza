@@ -23,7 +23,7 @@ func (o *OrderRepository) Get(ctx context.Context, orderNumber string) (models.O
 		return models.Order{}, err
 	}
 
-	query := `SELECT order_number, status, updated_at, processed_by FROM orders WHERE order_number = $1`
+	query := `SELECT number, status, updated_at, processed_by FROM orders WHERE number = $1`
 
 	var order models.Order
 	err = tx.QueryRowContext(ctx, query, orderNumber).Scan(

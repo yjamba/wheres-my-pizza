@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/tracking/domain/ports"
 )
 
@@ -11,12 +12,14 @@ const (
 )
 
 type OrderHandler struct {
-	orderRepo ports.OrderRepository
+	orderRepo       ports.OrderRepository
+	orderStatusRepo ports.StatusLogRepository
 }
 
-func NewOrderHandler(orderRepo ports.OrderRepository) *OrderHandler {
+func NewOrderHandler(orderRepo ports.OrderRepository, orderStatusRepo ports.StatusLogRepository) *OrderHandler {
 	return &OrderHandler{
-		orderRepo: orderRepo,
+		orderRepo:       orderRepo,
+		orderStatusRepo: orderStatusRepo,
 	}
 }
 
@@ -44,5 +47,25 @@ func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
-	// Implementation for getting order history goes here
+	orderNumber := r.PathValue(OrderPathValue)
+
+	if orderNumber == "" {
+		http.Error(w, "order_number is required", http.StatusBadRequest)
+		return
+	}
+
+	history, err := h.orderStatusRepo.Get(r.Context(), orderNumber)
+	if err != nil {
+		logger.Log.Error("failed to get order history: ", err.Error())
+		http.Error(w, "failed to get order history", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(history)
+	if err != nil {
+		http.Error(w, "failed to encode response", http.StatusInternalServerError)
+		return
+	}
 }

@@ -1,7 +1,10 @@
 package ports
 
-import "wheres-my-pizza/internal/tracking/domain/models"
+import (
+	"context"
+	"wheres-my-pizza/internal/tracking/domain/models"
+)
 
 type StatusLogRepository interface {
-	Get(orderNumber string) (models.OrderHistory, error)
+	Get(ctx context.Context, orderNumber string) ([]models.OrderHistory, error)
 }

@@ -78,8 +78,9 @@ func (a *App) Run() error {
 		// Initialize and run kitchen service
 	case "tracking-service":
 		orderRepo := trackingRepo.NewOrderRepository(a.db)
+		orderStatusRepo := trackingRepo.NewOrderStatusRepository(a.db)
 
-		command = commnads.NewTrackingCommand(orderRepo)
+		command = commnads.NewTrackingCommand(orderRepo, orderStatusRepo)
 	default:
 		return fmt.Errorf("unknown mode: %s", *mode)
 	}
@@ -92,6 +93,7 @@ func (a *App) Run() error {
 	}
 
 	if err := command.Execute(); err != nil {
+		logger.Log.Error("Error executing command: " + err.Error())
 		return err
 	}
 

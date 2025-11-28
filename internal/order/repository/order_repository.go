@@ -132,7 +132,7 @@ func (o *OrderRepository) Save(ctx context.Context, order *models.Order) (string
 	statusLog := &models.OrderStatusLog{
 		OrderID:   order.ID,
 		Status:    order.Status,
-		ChangedBy: "system",
+		ChangedBy: order.ProcessedBy,
 		Notes:     "Order created",
 	}
 

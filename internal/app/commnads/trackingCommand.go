@@ -12,25 +12,27 @@ import (
 type TrackingCommand struct {
 	server *handler.Server
 
-	orderRepo  ports.OrderRepository
-	workerRepo ports.WorkerRepository
+	orderRepo       ports.OrderRepository
+	orderStatusRepo ports.StatusLogRepository
+	workerRepo      ports.WorkerRepository
 
 	port string
 }
 
-func NewTrackingCommand(orderRepo ports.OrderRepository) CLICommand {
+func NewTrackingCommand(orderRepo ports.OrderRepository, orderStatusRepo ports.StatusLogRepository) CLICommand {
 	return &TrackingCommand{
-		orderRepo: orderRepo,
+		orderRepo:       orderRepo,
+		orderStatusRepo: orderStatusRepo,
 	}
 }
 
 // Init implements CLICommand.
 func (t *TrackingCommand) Init(flagSet *flag.FlagSet) error {
-	flagSet.StringVar(&t.port, "port", "8080", "Port to run the tracking server on")
+	flagSet.StringVar(&t.port, "port", "3002", "Port to run the tracking server on")
 
 	workerService := services.NewWorkerService()
 
-	orderHandler := handlers.NewOrderHandler(t.orderRepo)
+	orderHandler := handlers.NewOrderHandler(t.orderRepo, t.orderStatusRepo)
 	workerHandler := handlers.NewWorkerHandler(workerService)
 
 	routes := handler.NewRouteHandler(orderHandler, workerHandler)
