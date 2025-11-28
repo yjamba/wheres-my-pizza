@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/tracking/domain/models"
@@ -16,9 +17,15 @@ const (
 type OrderHandler struct {
 	orderRepo       ports.OrderRepository
 	orderStatusRepo ports.StatusLogRepository
+
+	logger *slog.Logger
 }
 
-func NewOrderHandler(orderRepo ports.OrderRepository, orderStatusRepo ports.StatusLogRepository) *OrderHandler {
+func NewOrderHandler(
+	orderRepo ports.OrderRepository,
+	orderStatusRepo ports.StatusLogRepository,
+	logger *slog.Logger,
+) *OrderHandler {
 	return &OrderHandler{
 		orderRepo:       orderRepo,
 		orderStatusRepo: orderStatusRepo,
@@ -35,7 +42,7 @@ func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 
 	order, err := h.orderRepo.Get(r.Context(), orderNumber)
 	if err != nil {
-		logger.Log.Error("failed to get order: ", "error", err.Error())
+		h.logger.Error("failed to get order: ", "error", err.Error())
 		if errors.Is(err, models.ErrOrderNotFound) {
 			http.Error(w, "order not found", http.StatusNotFound)
 			return

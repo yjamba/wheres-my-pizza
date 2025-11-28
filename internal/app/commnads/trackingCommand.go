@@ -37,8 +37,8 @@ func (t *TrackingCommand) Init(flagSet *flag.FlagSet) error {
 
 	workerService := services.NewWorkerService(workerRepo)
 
-	orderHandler := handlers.NewOrderHandler(orderRepo, orderStatusRepo)
-	workerHandler := handlers.NewWorkerHandler(workerService)
+	orderHandler := handlers.NewOrderHandler(orderRepo, orderStatusRepo, t.logger)
+	workerHandler := handlers.NewWorkerHandler(workerService, t.logger)
 
 	routes := handler.NewRouteHandler(orderHandler, workerHandler)
 
