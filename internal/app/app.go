@@ -4,17 +4,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"wheres-my-pizza/internal/app/commnads"
 	"wheres-my-pizza/internal/app/config"
 
-	trackingRepo "wheres-my-pizza/internal/tracking/repository"
-
-	orderRepo "wheres-my-pizza/internal/order/repository"
-	orderService "wheres-my-pizza/internal/order/services"
-
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
-	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
 )
 
@@ -23,23 +18,26 @@ type App struct {
 
 	db       *postgres.DB
 	rabbitMq *rabbitmq.RMQ
+
+	logger *slog.Logger
 }
 
-func NewApp(config *config.Config) *App {
+func NewApp(config *config.Config, logger *slog.Logger) *App {
 	return &App{
 		config: config,
+		logger: logger,
 	}
 }
 
 func (a *App) Init() error {
 	a.db = postgres.NewDB(a.config.DB)
-	logger.Log.Info("Connecting to the database...")
+	a.logger.Info("Connecting to the database...")
 	if err := a.db.Connect(); err != nil {
 		return err
 	}
 
 	rabbitMq, err := rabbitmq.New(a.config.BrokerConfig)
-	logger.Log.Info("Connecting to RabbitMQ...")
+	a.logger.Info("Connecting to RabbitMQ...")
 	if err != nil {
 		return err
 	}
@@ -69,18 +67,11 @@ func (a *App) Run() error {
 
 	switch *mode {
 	case "order-service":
-		statusRep := orderRepo.NewStatusLogRepository(a.db, logger.Log)
-		orderRepo := orderRepo.NewOrderRepository(a.db, statusRep)
-
-		orderService := orderService.NewOrderService(orderRepo, a.rabbitMq, logger.Log)
-		command = commnads.NewOrderCommand(orderService)
+		command = commnads.NewOrderCommand(a.db, a.rabbitMq, a.logger)
 	case "kitchen-service":
 		// Initialize and run kitchen service
 	case "tracking-service":
-		orderRepo := trackingRepo.NewOrderRepository(a.db)
-		orderStatusRepo := trackingRepo.NewOrderStatusRepository(a.db)
-
-		command = commnads.NewTrackingCommand(orderRepo, orderStatusRepo)
+		command = commnads.NewTrackingCommand(a.db, a.logger)
 	default:
 		return fmt.Errorf("unknown mode: %s", *mode)
 	}
@@ -93,7 +84,7 @@ func (a *App) Run() error {
 	}
 
 	if err := command.Execute(); err != nil {
-		logger.Log.Error("Error executing command: " + err.Error())
+		a.logger.Error("Error executing command: " + err.Error())
 		return err
 	}
 

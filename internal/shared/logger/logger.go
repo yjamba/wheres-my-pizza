@@ -8,7 +8,7 @@ import (
 
 var Log *slog.Logger
 
-func Init() {
+func Init() *slog.Logger {
 	opts := slog.HandlerOptions{
 		Level: slog.LevelDebug,
 	}
@@ -17,6 +17,8 @@ func Init() {
 
 	Log = slog.New(handler)
 	slog.SetDefault(Log)
+
+	return Log
 }
 
 func Info(msg string, args ...any) {

@@ -1,20 +1,46 @@
 package handlers
 
 import (
+	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
+	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/services"
 )
 
 type WorkerHandler struct {
 	workerService *services.WorkerService
+	logger        *slog.Logger
 }
 
-func NewWorkerHandler(workerService *services.WorkerService) *WorkerHandler {
+func NewWorkerHandler(
+	workerService *services.WorkerService,
+	logger *slog.Logger,
+) *WorkerHandler {
 	return &WorkerHandler{
 		workerService: workerService,
+		logger:        logger,
 	}
 }
 
-func (wh *WorkerHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
-	// Implementation for getting worker status
+func (h *WorkerHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
+	workers, err := h.workerService.GetWorkersStatuses(r.Context())
+	if err != nil {
+		h.logger.Error("failed to get workers statuses: ", "error", err.Error())
+		if errors.Is(err, models.ErrWorkerNotFound) {
+			http.Error(w, "workers not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "failed to get workers statuses", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Header().Set("Content-Type", "application/json")
+	err = json.NewEncoder(w).Encode(workers)
+	if err != nil {
+		http.Error(w, "failed to encode response", http.StatusInternalServerError)
+		return
+	}
 }

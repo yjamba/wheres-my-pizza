@@ -11,20 +11,20 @@ import (
 )
 
 func main() {
-	logger.Init()
+	logger := logger.Init()
 	env.LoadEnvFile(".env")
 
 	config := config.LoadConfig()
 
-	app := app.NewApp(config)
+	app := app.NewApp(config, logger)
 
 	if err := app.Init(); err != nil {
-		logger.Log.Error(fmt.Sprintf("Failed to initialize app: %v", err))
+		logger.Error(fmt.Sprintf("Failed to initialize app: %v", err))
 		os.Exit(1)
 	}
 
 	if err := app.Run(); err != nil {
-		logger.Log.Error(fmt.Sprintf("Failed to run app: %v", err))
+		logger.Error(fmt.Sprintf("Failed to run app: %v", err))
 		os.Exit(1)
 	}
 

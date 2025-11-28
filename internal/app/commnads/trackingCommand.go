@@ -2,27 +2,28 @@ package commnads
 
 import (
 	"flag"
+	"log/slog"
 	"wheres-my-pizza/internal/shared/logger"
-	"wheres-my-pizza/internal/tracking/domain/ports"
+	"wheres-my-pizza/internal/shared/postgres"
 	"wheres-my-pizza/internal/tracking/handler"
 	"wheres-my-pizza/internal/tracking/handler/handlers"
+	"wheres-my-pizza/internal/tracking/repository"
 	"wheres-my-pizza/internal/tracking/services"
 )
 
 type TrackingCommand struct {
 	server *handler.Server
 
-	orderRepo       ports.OrderRepository
-	orderStatusRepo ports.StatusLogRepository
-	workerRepo      ports.WorkerRepository
+	db     *postgres.DB
+	logger *slog.Logger
 
 	port string
 }
 
-func NewTrackingCommand(orderRepo ports.OrderRepository, orderStatusRepo ports.StatusLogRepository) CLICommand {
+func NewTrackingCommand(db *postgres.DB, logger *slog.Logger) CLICommand {
 	return &TrackingCommand{
-		orderRepo:       orderRepo,
-		orderStatusRepo: orderStatusRepo,
+		db:     db,
+		logger: logger,
 	}
 }
 
@@ -30,10 +31,14 @@ func NewTrackingCommand(orderRepo ports.OrderRepository, orderStatusRepo ports.S
 func (t *TrackingCommand) Init(flagSet *flag.FlagSet) error {
 	flagSet.StringVar(&t.port, "port", "3002", "Port to run the tracking server on")
 
-	workerService := services.NewWorkerService()
+	orderRepo := repository.NewOrderRepository(t.db)
+	orderStatusRepo := repository.NewOrderStatusRepository(t.db)
+	workerRepo := repository.NewWorkerRepository(t.db)
 
-	orderHandler := handlers.NewOrderHandler(t.orderRepo, t.orderStatusRepo)
-	workerHandler := handlers.NewWorkerHandler(workerService)
+	workerService := services.NewWorkerService(workerRepo)
+
+	orderHandler := handlers.NewOrderHandler(orderRepo, orderStatusRepo, t.logger)
+	workerHandler := handlers.NewWorkerHandler(workerService, t.logger)
 
 	routes := handler.NewRouteHandler(orderHandler, workerHandler)
 
