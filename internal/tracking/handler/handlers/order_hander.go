@@ -1,0 +1,71 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"wheres-my-pizza/internal/shared/logger"
+	"wheres-my-pizza/internal/tracking/domain/ports"
+)
+
+const (
+	OrderPathValue = "order_number"
+)
+
+type OrderHandler struct {
+	orderRepo       ports.OrderRepository
+	orderStatusRepo ports.StatusLogRepository
+}
+
+func NewOrderHandler(orderRepo ports.OrderRepository, orderStatusRepo ports.StatusLogRepository) *OrderHandler {
+	return &OrderHandler{
+		orderRepo:       orderRepo,
+		orderStatusRepo: orderStatusRepo,
+	}
+}
+
+func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
+	orderNumber := r.PathValue(OrderPathValue)
+
+	if orderNumber == "" {
+		http.Error(w, "order_number is required", http.StatusBadRequest)
+		return
+	}
+
+	order, err := h.orderRepo.Get(r.Context(), orderNumber)
+	if err != nil {
+		http.Error(w, "failed to get order", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(order)
+	if err != nil {
+		http.Error(w, "failed to encode response", http.StatusInternalServerError)
+		return
+	}
+}
+
+func (h *OrderHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
+	orderNumber := r.PathValue(OrderPathValue)
+
+	if orderNumber == "" {
+		http.Error(w, "order_number is required", http.StatusBadRequest)
+		return
+	}
+
+	history, err := h.orderStatusRepo.Get(r.Context(), orderNumber)
+	if err != nil {
+		logger.Log.Error("failed to get order history: ", err.Error())
+		http.Error(w, "failed to get order history", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(history)
+	if err != nil {
+		http.Error(w, "failed to encode response", http.StatusInternalServerError)
+		return
+	}
+}
