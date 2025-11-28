@@ -3,24 +3,33 @@ package commnads
 import (
 	"flag"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"wheres-my-pizza/internal/order/handlers"
 	"wheres-my-pizza/internal/order/handlers/middleware"
+	"wheres-my-pizza/internal/order/repository"
 	"wheres-my-pizza/internal/order/services"
+	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 	"wheres-my-pizza/internal/shared/logger"
+	"wheres-my-pizza/internal/shared/postgres"
 )
 
 type OrderCommand struct {
-	orderService *services.OrderService
-	server       *handlers.Server
+	db     *postgres.DB
+	rabbit *rabbitmq.RMQ
+	logger *slog.Logger
+
+	server *handlers.Server
 
 	port          string
 	maxConcurrent int
 }
 
-func NewOrderCommand(orderService *services.OrderService) CLICommand {
+func NewOrderCommand(db *postgres.DB, rabbit *rabbitmq.RMQ, logger *slog.Logger) CLICommand {
 	return &OrderCommand{
-		orderService: orderService,
+		db:     db,
+		rabbit: rabbit,
+		logger: logger,
 	}
 }
 
@@ -44,7 +53,11 @@ func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
 		o.port = "3000"
 	}
 
-	handler := handlers.NewOrderHandler(o.orderService)
+	statusRepo := repository.NewStatusLogRepository(o.db, o.logger)
+	orderRepo := repository.NewOrderRepository(o.db, statusRepo)
+	orderService := services.NewOrderService(orderRepo, o.rabbit, o.logger)
+
+	handler := handlers.NewOrderHandler(orderService)
 	middleware := middleware.NewConcurrencyLimiter(o.maxConcurrent)
 	routes := handlers.NewRouteHandler(handler, middleware)
 	o.server = handlers.NewServer(routes, o.port)

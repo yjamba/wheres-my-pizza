@@ -2,8 +2,10 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"wheres-my-pizza/internal/shared/logger"
+	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/domain/ports"
 )
 
@@ -33,6 +35,12 @@ func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 
 	order, err := h.orderRepo.Get(r.Context(), orderNumber)
 	if err != nil {
+		logger.Log.Error("failed to get order: ", "error", err.Error())
+		if errors.Is(err, models.ErrOrderNotFound) {
+			http.Error(w, "order not found", http.StatusNotFound)
+			return
+		}
+
 		http.Error(w, "failed to get order", http.StatusInternalServerError)
 		return
 	}
@@ -56,7 +64,13 @@ func (h *OrderHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
 
 	history, err := h.orderStatusRepo.Get(r.Context(), orderNumber)
 	if err != nil {
-		logger.Log.Error("failed to get order history: ", err.Error())
+		logger.Log.Error("failed to get order history: ", "error", err.Error())
+
+		if errors.Is(err, models.ErrOrderNotFound) {
+			http.Error(w, "order not found", http.StatusNotFound)
+			return
+		}
+
 		http.Error(w, "failed to get order history", http.StatusInternalServerError)
 		return
 	}

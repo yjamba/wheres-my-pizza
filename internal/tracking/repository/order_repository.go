@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"wheres-my-pizza/internal/shared/postgres"
 	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/domain/ports"
@@ -23,7 +25,14 @@ func (o *OrderRepository) Get(ctx context.Context, orderNumber string) (models.O
 		return models.Order{}, err
 	}
 
-	query := `SELECT number, status, updated_at, processed_by FROM orders WHERE number = $1`
+	query := `
+	SELECT 
+		number, 
+		status, 
+		updated_at, 
+		processed_by 
+	FROM orders 
+	WHERE number = $1`
 
 	var order models.Order
 	err = tx.QueryRowContext(ctx, query, orderNumber).Scan(
@@ -33,6 +42,10 @@ func (o *OrderRepository) Get(ctx context.Context, orderNumber string) (models.O
 		&order.ProcessedBy,
 	)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return models.Order{}, models.ErrOrderNotFound
+		}
+
 		return models.Order{}, err
 	}
 

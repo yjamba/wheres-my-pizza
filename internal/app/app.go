@@ -8,11 +8,6 @@ import (
 	"wheres-my-pizza/internal/app/commnads"
 	"wheres-my-pizza/internal/app/config"
 
-	trackingRepo "wheres-my-pizza/internal/tracking/repository"
-
-	orderRepo "wheres-my-pizza/internal/order/repository"
-	orderService "wheres-my-pizza/internal/order/services"
-
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
@@ -69,18 +64,11 @@ func (a *App) Run() error {
 
 	switch *mode {
 	case "order-service":
-		statusRep := orderRepo.NewStatusLogRepository(a.db, logger.Log)
-		orderRepo := orderRepo.NewOrderRepository(a.db, statusRep)
-
-		orderService := orderService.NewOrderService(orderRepo, a.rabbitMq, logger.Log)
-		command = commnads.NewOrderCommand(orderService)
+		command = commnads.NewOrderCommand(a.db, a.rabbitMq, logger.Log)
 	case "kitchen-service":
 		// Initialize and run kitchen service
 	case "tracking-service":
-		orderRepo := trackingRepo.NewOrderRepository(a.db)
-		orderStatusRepo := trackingRepo.NewOrderStatusRepository(a.db)
-
-		command = commnads.NewTrackingCommand(orderRepo, orderStatusRepo)
+		command = commnads.NewTrackingCommand(a.db, logger.Log)
 	default:
 		return fmt.Errorf("unknown mode: %s", *mode)
 	}
