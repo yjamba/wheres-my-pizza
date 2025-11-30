@@ -11,12 +11,12 @@ import (
 )
 
 func main() {
-	logger := logger.Init()
+
 	env.LoadEnvFile(".env")
 
 	config := config.LoadConfig()
 
-	app := app.NewApp(config, logger)
+	app := app.NewApp(config)
 
 	if err := app.Init(); err != nil {
 		logger.Error(fmt.Sprintf("Failed to initialize app: %v", err))

@@ -7,6 +7,8 @@ import (
 )
 
 var Log *slog.Logger
+var serviceName string
+var hostname string
 
 func Init() *slog.Logger {
 	opts := slog.HandlerOptions{
@@ -14,6 +16,23 @@ func Init() *slog.Logger {
 	}
 
 	handler := NewPrettyHandler(os.Stdout, opts)
+
+	Log = slog.New(handler)
+	slog.SetDefault(Log)
+
+	return Log
+}
+
+func InitWithService(service string) *slog.Logger {
+	serviceName = service
+	hostname, _ = os.Hostname()
+	if hostname == "" {
+		hostname = "unknown"
+	}
+
+	handler := NewJSONHandler(os.Stdout, slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	})
 
 	Log = slog.New(handler)
 	slog.SetDefault(Log)

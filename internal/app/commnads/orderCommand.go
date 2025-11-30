@@ -67,7 +67,13 @@ func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
 
 // Execute implements CLICommand.
 func (o *OrderCommand) Execute() error {
-	logger.Log.Info(fmt.Sprintf("Starting order service on port %s with max %d concurrent orders", o.port, o.maxConcurrent))
+	logger.Log.Info(
+		"",
+		slog.String("action", "service_started"),
+		slog.String("message", fmt.Sprintf("Order Service started %s", o.port)),
+		slog.Group("details", slog.String("port", o.port), slog.Int("max_concurrent", o.maxConcurrent)),
+	)
+
 	if err := o.server.StartServer(); err != nil {
 		return fmt.Errorf("failed to start order service: %w", err)
 	}

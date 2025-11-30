@@ -10,6 +10,7 @@ import (
 	"wheres-my-pizza/internal/app/config"
 
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
+	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
 )
 
@@ -20,27 +21,63 @@ type App struct {
 	rabbitMq *rabbitmq.RMQ
 
 	logger *slog.Logger
+
+	service string
 }
 
-func NewApp(config *config.Config, logger *slog.Logger) *App {
+func NewApp(config *config.Config) *App {
 	return &App{
 		config: config,
-		logger: logger,
 	}
 }
 
 func (a *App) Init() error {
-	a.db = postgres.NewDB(a.config.DB)
-	a.logger.Info("Connecting to the database...")
-	if err := a.db.Connect(); err != nil {
+	modeFlag := flag.NewFlagSet("mode", flag.ContinueOnError)
+	modeFlag.SetOutput(io.Discard)
+	mode := modeFlag.String("mode", "", "Mode to run the application in (e.g., 'order-service', 'kitchen-service')")
+
+	if err := modeFlag.Parse(os.Args[1:2]); err != nil {
 		return err
 	}
 
-	rabbitMq, err := rabbitmq.New(a.config.BrokerConfig)
-	a.logger.Info("Connecting to RabbitMQ...")
-	if err != nil {
+	a.service = *mode
+
+	if a.service == "" {
+		return fmt.Errorf("mode is empty; usage: --mode=<order-service|kitchen-service> [args...]")
+	}
+
+	a.logger = logger.InitWithService(a.service)
+
+	a.db = postgres.NewDB(a.config.DB)
+	if err := a.db.Connect(); err != nil {
+		a.logger.Error(
+			"",
+			slog.String("action", "db_connection_failed"),
+			slog.String("message", err.Error()),
+		)
 		return err
 	}
+
+	logger.Info(
+		"",
+		slog.String("action", "db_connected"),
+		slog.String("message", "Database connection established successfully"),
+	)
+
+	rabbitMq, err := rabbitmq.New(a.config.BrokerConfig)
+	if err != nil {
+		a.logger.Error(
+			"",
+			slog.String("action", "rabbitmq_connection_failed"),
+			slog.String("message", err.Error()),
+		)
+		return err
+	}
+	a.logger.Info(
+		"",
+		slog.String("action", "rabbitmq_connected"),
+		slog.String("message", "RabbitMQ connection established successfully"),
+	)
 	a.rabbitMq = rabbitMq
 
 	return nil
@@ -51,21 +88,9 @@ func (a *App) Run() error {
 		return fmt.Errorf("usage: %s --mode=<order-service|kitchen-service> [args...]", os.Args[0])
 	}
 
-	modeFlag := flag.NewFlagSet("mode", flag.ContinueOnError)
-	modeFlag.SetOutput(io.Discard)
-	mode := modeFlag.String("mode", "", "Mode to run the application in (e.g., 'order-service', 'kitchen-service')")
-
-	if err := modeFlag.Parse(os.Args[1:2]); err != nil {
-		return err
-	}
-
-	if *mode == "" {
-		return fmt.Errorf("mode is empty; usage: --mode=<order-service|kitchen-service> [args...]")
-	}
-
 	var command commnads.CLICommand
 
-	switch *mode {
+	switch a.service {
 	case "order-service":
 		command = commnads.NewOrderCommand(a.db, a.rabbitMq, a.logger)
 	case "kitchen-service":
@@ -73,10 +98,10 @@ func (a *App) Run() error {
 	case "tracking-service":
 		command = commnads.NewTrackingCommand(a.db, a.logger)
 	default:
-		return fmt.Errorf("unknown mode: %s", *mode)
+		return fmt.Errorf("unknown mode: %s", a.service)
 	}
 
-	flagSet := flag.NewFlagSet(*mode, flag.ExitOnError)
+	flagSet := flag.NewFlagSet(a.service, flag.ExitOnError)
 	command.Init(flagSet)
 
 	if err := flagSet.Parse(os.Args[2:]); err != nil {
