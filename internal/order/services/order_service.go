@@ -111,7 +111,10 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 	order.UpdatedAt = time.Now()
 	order.Status = models.OrderStatusPending
 	order.TotalAmount = totalAmount
+<<<<<<< HEAD
+=======
 	order.ProcessedBy = "order-service"
+>>>>>>> 6e38d65d2203d5ae31c5bf075717ba70f5b57718
 
 	orderNumber, err := s.orderRepo.Save(ctx, order)
 	if err != nil {
