@@ -2,6 +2,7 @@ package rabbitmq
 
 import (
 	"fmt"
+	"wheres-my-pizza/internal/shared/broker"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )
@@ -9,10 +10,12 @@ import (
 type RMQ struct {
 	Conn *amqp.Connection
 	Ch   *amqp.Channel
+
+	config *broker.BrokerConfig
 }
 
-func New(connectionString string) (*RMQ, error) {
-	conn, err := amqp.Dial(connectionString)
+func New(config *broker.BrokerConfig) (*RMQ, error) {
+	conn, err := amqp.Dial(config.GetConnectionString())
 	if err != nil {
 		return nil, err
 	}
@@ -23,6 +26,8 @@ func New(connectionString string) (*RMQ, error) {
 	return &RMQ{
 		Conn: conn,
 		Ch:   ch,
+
+		config: config,
 	}, nil
 }
 
