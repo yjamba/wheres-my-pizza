@@ -20,6 +20,9 @@ func (s *orderTypes) String() string {
 
 func (s *orderTypes) Set(value string) error {
 	fmt.Println("Set called with:", value)
+	if value != "dine_in" && value != "takeout" && value != "delivery" {
+		return fmt.Errorf("invalid order type: %s", value)
+	}
 	*s = append(*s, value)
 	return nil
 }
@@ -49,8 +52,8 @@ func NewKitchenCommand(db *postgres.DB, rabbit *rabbitmq.RMQ, logger *slog.Logge
 // Init implements CLICommand.
 func (k *KitchenCommand) Init(flagSet *flag.FlagSet) error {
 	flagSet.StringVar(&k.workerName, "worker-name", "kitchen-worker-1", "Name of the kitchen worker")
-	flagSet.IntVar(&k.heartbeatInterval, "heartbeat-interval", 10, "Heartbeat interval in seconds")
-	flagSet.IntVar(&k.prefetch, "prefetch", 5, "Number of orders to prefetch")
+	flagSet.IntVar(&k.heartbeatInterval, "heartbeat-interval", 30, "Heartbeat interval in seconds")
+	flagSet.IntVar(&k.prefetch, "prefetch", 1, "Number of orders to prefetch")
 	flagSet.Var(&k.orderTypes, "order-types", "Type of orders to process (can be specified multiple times)")
 
 	statusRepo := repository.NewStatusLogRepository(k.db, k.logger)
@@ -68,6 +71,14 @@ func (k *KitchenCommand) Init(flagSet *flag.FlagSet) error {
 // Execute implements CLICommand.
 func (k *KitchenCommand) Execute() error {
 	ctx := context.Background()
+
+	if k.heartbeatInterval <= 0 {
+		return fmt.Errorf("heartbeat-interval must be greater than 0")
+	}
+	if k.prefetch <= 0 {
+		return fmt.Errorf("prefetch must be greater than 0")
+	}
+
 	worker := worker.NewKitchenWorker(
 		k.service,
 		k.rabbit.Ch,
