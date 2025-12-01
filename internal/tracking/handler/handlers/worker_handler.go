@@ -27,7 +27,7 @@ func NewWorkerHandler(
 func (h *WorkerHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 	workers, err := h.workerService.GetWorkersStatuses(r.Context())
 	if err != nil {
-		h.logger.Error("failed to get workers statuses: ", "error", err.Error())
+		h.logger.Error("", slog.String("action", "db_query_failed"), slog.String("error", err.Error()))
 		if errors.Is(err, models.ErrWorkerNotFound) {
 			http.Error(w, "workers not found", http.StatusNotFound)
 			return
