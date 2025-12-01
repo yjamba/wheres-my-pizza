@@ -6,7 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"wheres-my-pizza/internal/app/commnads"
+	"wheres-my-pizza/internal/app/commands"
 	"wheres-my-pizza/internal/app/config"
 
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
@@ -88,15 +88,15 @@ func (a *App) Run() error {
 		return fmt.Errorf("usage: %s --mode=<order-service|kitchen-service> [args...]", os.Args[0])
 	}
 
-	var command commnads.CLICommand
+	var command commands.CLICommand
 
 	switch a.service {
 	case "order-service":
-		command = commnads.NewOrderCommand(a.db, a.rabbitMq, a.logger)
-	case "kitchen-service":
-		// Initialize and run kitchen service
+		command = commands.NewOrderCommand(a.db, a.rabbitMq, a.logger)
+	case "kitchen-worker":
+		command = commands.NewKitchenCommand(a.db, a.rabbitMq, a.logger)
 	case "tracking-service":
-		command = commnads.NewTrackingCommand(a.db, a.logger)
+		command = commands.NewTrackingCommand(a.db, a.logger)
 	default:
 		return fmt.Errorf("unknown mode: %s", a.service)
 	}
