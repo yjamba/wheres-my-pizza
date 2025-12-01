@@ -17,6 +17,7 @@ var (
 	ErrInvalidCustomerName       = errors.New("invalid customer name")
 	ErrInvalidOrderType          = errors.New("invalid order type")
 	ErrInvalidLengthOfOrderItems = errors.New("invalid length of order items")
+	ErrInvalidDeliveryAddress    = errors.New("invalid delivery address")
 )
 
 type OrderService struct {
@@ -39,54 +40,67 @@ func (s *OrderService) GetOrderByID(ctx context.Context, id string) (*models.Ord
 
 func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (string, error) {
 	if len(order.CustomerName) < 1 || len(order.CustomerName) > 100 {
+		s.logger.Error("", slog.String("action", ErrInvalidCustomerName.Error()))
 		return "", ErrInvalidCustomerName
 	}
 
 	if order.Type != models.OrderTypeDineIn &&
 		order.Type != models.OrderTypeTakeout &&
 		order.Type != models.OrderTypeDelivery {
+		s.logger.Error("", slog.String("action", "validation_failed"))
 		return "", ErrInvalidOrderType
 	}
 
 	if len(order.OrderItems) == 0 || len(order.OrderItems) > 20 {
+		s.logger.Error("", slog.String("action", "validation_failed"))
 		return "", ErrInvalidLengthOfOrderItems
 	}
 
 	for _, item := range order.OrderItems {
 		if len(item.Name) < 1 || len(item.Name) > 50 {
-			return "", errors.New("invalid name for order item: " + item.Name)
+			s.logError("validation_failed", fmt.Errorf("invalid name for order item: %s", item.Name))
+			return "", fmt.Errorf("invalid name for order item: %s", item.Name)
 		}
 
 		if item.Quantity <= 0 || item.Quantity > 10 {
-			return "", errors.New("invalid quantity for order item: " + item.Name)
+			s.logError("validation_failed", fmt.Errorf("invalid quantity for order item: %s", item.Name))
+			return "", fmt.Errorf("invalid quantity for order item: %s", item.Name)
 		}
 
 		if item.Price < 0.01 || item.Price > 999.99 {
-			return "", errors.New("invalid price for order item: " + item.Name)
+			s.logError("validation_failed", fmt.Errorf("invalid price for order item: %s", item.Name))
+			return "", fmt.Errorf("invalid price for order item: %s", item.Name)
 		}
 	}
 
 	if order.Type == models.OrderTypeDelivery {
 		if order.TableNumber != 0 {
-			return "", errors.New("table number must be zero for delivery orders")
+			err := errors.New("table number must be zero for delivery orders")
+			s.logError("action", err)
+			return "", err
 		}
 
 		if order.DeliveryAddress == "" {
-			return "", errors.New("delivery address is required for delivery orders")
+			s.logError("validation_failed", ErrInvalidDeliveryAddress)
+			return "", ErrInvalidDeliveryAddress
 		}
 
 		if len(order.DeliveryAddress) < 10 {
-			return "", errors.New("invalid delivery address")
+			s.logError("validation_failed", ErrInvalidDeliveryAddress)
+			return "", ErrInvalidDeliveryAddress
 		}
 	}
 
 	if order.Type == models.OrderTypeDineIn {
 		if order.DeliveryAddress != "" {
-			return "", errors.New("delivery address must be empty for dine-in orders")
+			err := errors.New("delivery address must be empty for dine-in orders")
+			s.logError("validation_failed", err)
+			return "", err
 		}
 
 		tableNumber := s.orderRepo.GetAvailableTable(ctx)
 		if tableNumber == -1 {
+			s.logger.Error("", slog.String("action", "validation_failed"))
 			return "", errors.New("no available tables")
 		}
 
@@ -115,6 +129,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 
 	orderNumber, err := s.orderRepo.Save(ctx, order)
 	if err != nil {
+		s.logError("db_transaction_failed", err)
 		return "", err
 	}
 
@@ -145,9 +160,23 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 	}
 
 	if err := s.publisher.Publish(messages.OrderExchange, key, data); err != nil {
+		s.logError("rabbitmq_publish_failed", err)
+
 		slog.Error("", "error", err.Error())
+
 		return "", err
 	}
 
+	s.logger.Debug("", slog.String("action", "order_published"), slog.String("message", "order published to the broker"))
+	s.logger.Debug("", slog.String("action", "order_received"), slog.String("message", "order published to kitchen"))
+
 	return orderNumber, nil
+}
+
+func (s *OrderService) logError(action string, err error) {
+	s.logger.Error(
+		"",
+		slog.String("action", action),
+		slog.String("message", err.Error()),
+	)
 }

@@ -2,8 +2,8 @@ package commnads
 
 import (
 	"flag"
+	"fmt"
 	"log/slog"
-	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
 	"wheres-my-pizza/internal/tracking/handler"
 	"wheres-my-pizza/internal/tracking/handler/handlers"
@@ -49,7 +49,11 @@ func (t *TrackingCommand) Init(flagSet *flag.FlagSet) error {
 
 // Execute implements CLICommand.
 func (t *TrackingCommand) Execute() error {
-	logger.Log.Info("Starting tracking server on port " + t.port)
+	t.logger.Info(
+		"",
+		slog.String("action", "service_started"),
+		slog.String("message", fmt.Sprintf("Order Service started on port %s", t.port)),
+	)
 	if err := t.server.StartServer(); err != nil {
 		return err
 	}

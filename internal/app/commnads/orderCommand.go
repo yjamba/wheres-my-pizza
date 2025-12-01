@@ -10,7 +10,6 @@ import (
 	"wheres-my-pizza/internal/order/repository"
 	"wheres-my-pizza/internal/order/services"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
-	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
 )
 
@@ -67,7 +66,7 @@ func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
 
 // Execute implements CLICommand.
 func (o *OrderCommand) Execute() error {
-	logger.Log.Info(
+	o.logger.Info(
 		"",
 		slog.String("action", "service_started"),
 		slog.String("message", fmt.Sprintf("Order Service started %s", o.port)),

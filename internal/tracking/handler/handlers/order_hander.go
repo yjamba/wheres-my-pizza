@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/domain/ports"
 )
@@ -42,7 +41,7 @@ func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 
 	order, err := h.orderRepo.Get(r.Context(), orderNumber)
 	if err != nil {
-		h.logger.Error("failed to get order: ", "error", err.Error())
+		h.logger.Error("", slog.String("action", "db_query_failed"), slog.String("error", err.Error()))
 		if errors.Is(err, models.ErrOrderNotFound) {
 			http.Error(w, "order not found", http.StatusNotFound)
 			return
@@ -71,7 +70,7 @@ func (h *OrderHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
 
 	history, err := h.orderStatusRepo.Get(r.Context(), orderNumber)
 	if err != nil {
-		logger.Log.Error("failed to get order history: ", "error", err.Error())
+		h.logger.Error("", slog.String("action", "db_query_failed"), slog.String("error", err.Error()))
 
 		if errors.Is(err, models.ErrOrderNotFound) {
 			http.Error(w, "order not found", http.StatusNotFound)
