@@ -9,6 +9,7 @@ import (
 	"wheres-my-pizza/internal/app/commands"
 	"wheres-my-pizza/internal/app/config"
 
+	"wheres-my-pizza/internal/shared/broker/messages"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 	"wheres-my-pizza/internal/shared/logger"
 	"wheres-my-pizza/internal/shared/postgres"
@@ -79,6 +80,16 @@ func (a *App) Init() error {
 		slog.String("message", "RabbitMQ connection established successfully"),
 	)
 	a.rabbitMq = rabbitMq
+
+	if err := a.rabbitMq.DeclareExchange(messages.OrderExchange, "topic", true, false, false, false, nil); err != nil {
+		a.logger.Error("failed to declare orders_topic exchange", slog.String("error", err.Error()))
+		return err
+	}
+
+	if err := a.rabbitMq.DeclareExchange(messages.NotificationExchange, "fanout", true, false, false, false, nil); err != nil {
+		a.logger.Error("failed to declare notifications_fanout exchange", slog.String("error", err.Error()))
+		return err
+	}
 
 	return nil
 }

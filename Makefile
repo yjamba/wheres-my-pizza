@@ -1,6 +1,9 @@
 max-concurrent=50
 port=3000
 
+build:
+	go build -o restaurant-system ./cmd/main.go
+
 run-order:
 	go run ./cmd/main.go --mode=order-service --port=${port} --max-concurrent=${max-concurrent}
 

@@ -31,6 +31,18 @@ func New(config *broker.BrokerConfig) (*RMQ, error) {
 	}, nil
 }
 
+func (r *RMQ) DeclareExchange(name, kind string, durable, autoDelete, internal, noWait bool, args amqp.Table) error {
+	return r.Ch.ExchangeDeclare(
+		name,
+		kind,
+		durable,
+		autoDelete,
+		internal,
+		noWait,
+		args,
+	)
+}
+
 func (r *RMQ) Close() error {
 	if r.Ch != nil {
 		return r.Ch.Close()
