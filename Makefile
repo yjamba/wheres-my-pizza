@@ -12,4 +12,4 @@ run-tracking:
 	go run ./cmd/main.go --mode=tracking-service --port=${port}
 
 run-notification:
-	go run ./cmd/main.go --mode=notification-service
+	go run ./cmd/main.go --mode=notification-subscriber

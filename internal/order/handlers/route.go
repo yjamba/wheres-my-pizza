@@ -7,10 +7,10 @@ import (
 
 type RouteHandler struct {
 	orderHandler *OrderHandler
-	middleware   *middleware.ConcurrencyLimiter
+	middleware   *middleware.MiddlewareChain
 }
 
-func NewRouteHandler(orderHandler *OrderHandler, middleware *middleware.ConcurrencyLimiter) *RouteHandler {
+func NewRouteHandler(orderHandler *OrderHandler, middleware *middleware.MiddlewareChain) *RouteHandler {
 	return &RouteHandler{
 		orderHandler: orderHandler,
 		middleware:   middleware,

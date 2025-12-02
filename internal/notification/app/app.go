@@ -11,6 +11,7 @@ import (
 
 	service "wheres-my-pizza/internal/notification/services"
 	"wheres-my-pizza/internal/shared/broker"
+	"wheres-my-pizza/internal/shared/broker/messages"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 )
 
@@ -53,6 +54,20 @@ func (app *NotificationApp) Run(ctx context.Context) error {
 	); err != nil {
 		app.logger.Error("exchange_declare_failed",
 			slog.String("action", "exchange_declare_failed"),
+			slog.String("error", err.Error()),
+		)
+		return err
+	}
+
+	if err := app.rmq.Ch.QueueBind(
+		"notifications_queue",
+		"",
+		messages.NotificationExchange,
+		false,
+		nil,
+	); err != nil {
+		app.logger.Error("queue_bind_failed",
+			slog.String("action", "queue_bind_failed"),
 			slog.String("error", err.Error()),
 		)
 		return err

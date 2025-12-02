@@ -1,8 +1,11 @@
 package commands
 
-import "flag"
+import (
+	"context"
+	"flag"
+)
 
 type CLICommand interface {
 	Init(*flag.FlagSet) error
-	Execute() error
+	Execute(ctx context.Context) error
 }

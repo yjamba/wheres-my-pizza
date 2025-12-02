@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -11,7 +12,7 @@ import (
 )
 
 func main() {
-
+	ctx := context.Background()
 	env.LoadEnvFile(".env")
 
 	config := config.LoadConfig()
@@ -23,7 +24,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := app.Run(); err != nil {
+	if err := app.Run(ctx); err != nil {
 		logger.Error(fmt.Sprintf("Failed to run app: %v", err))
 		os.Exit(1)
 	}

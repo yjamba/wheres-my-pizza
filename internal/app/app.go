@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -94,7 +95,7 @@ func (a *App) Init() error {
 	return nil
 }
 
-func (a *App) Run() error {
+func (a *App) Run(ctx context.Context) error {
 	if len(os.Args) < 2 {
 		return fmt.Errorf("usage: %s --mode=<order-service|kitchen-service> [args...]", os.Args[0])
 	}
@@ -108,6 +109,8 @@ func (a *App) Run() error {
 		command = commands.NewKitchenCommand(a.db, a.rabbitMq, a.logger)
 	case "tracking-service":
 		command = commands.NewTrackingCommand(a.db, a.logger)
+	case "notification-subscriber":
+		command = commands.NewNotificationCommand(a.config.BrokerConfig, a.logger)
 	default:
 		return fmt.Errorf("unknown mode: %s", a.service)
 	}
@@ -119,7 +122,7 @@ func (a *App) Run() error {
 		return err
 	}
 
-	if err := command.Execute(); err != nil {
+	if err := command.Execute(ctx); err != nil {
 		a.logger.Error("Error executing command: " + err.Error())
 		return err
 	}

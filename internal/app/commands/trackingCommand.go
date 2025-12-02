@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -48,7 +49,7 @@ func (t *TrackingCommand) Init(flagSet *flag.FlagSet) error {
 }
 
 // Execute implements CLICommand.
-func (t *TrackingCommand) Execute() error {
+func (t *TrackingCommand) Execute(ctx context.Context) error {
 	t.logger.Info(
 		"",
 		slog.String("action", "service_started"),

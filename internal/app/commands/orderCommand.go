@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -57,7 +58,11 @@ func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
 	orderService := services.NewOrderService(orderRepo, o.rabbit, o.logger)
 
 	handler := handlers.NewOrderHandler(orderService)
-	middleware := middleware.NewConcurrencyLimiter(o.maxConcurrent)
+	middleware := middleware.NewMiddlewareChain(
+		middleware.JsonValidateMiddleware,
+		middleware.NewConcurrencyLimiter(o.maxConcurrent).Middleware,
+	)
+
 	routes := handlers.NewRouteHandler(handler, middleware)
 	o.server = handlers.NewServer(routes, o.port)
 
@@ -65,7 +70,7 @@ func (o *OrderCommand) Init(flagSet *flag.FlagSet) error {
 }
 
 // Execute implements CLICommand.
-func (o *OrderCommand) Execute() error {
+func (o *OrderCommand) Execute(ctx context.Context) error {
 	o.logger.Info(
 		"",
 		slog.String("action", "service_started"),

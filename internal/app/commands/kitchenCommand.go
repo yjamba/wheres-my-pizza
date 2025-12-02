@@ -69,9 +69,7 @@ func (k *KitchenCommand) Init(flagSet *flag.FlagSet) error {
 }
 
 // Execute implements CLICommand.
-func (k *KitchenCommand) Execute() error {
-	ctx := context.Background()
-
+func (k *KitchenCommand) Execute(ctx context.Context) error {
 	if k.heartbeatInterval <= 0 {
 		return fmt.Errorf("heartbeat-interval must be greater than 0")
 	}
