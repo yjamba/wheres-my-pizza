@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
 	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/services"
 )
@@ -36,8 +37,8 @@ func (h *WorkerHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 	err = json.NewEncoder(w).Encode(workers)
 	if err != nil {
 		http.Error(w, "failed to encode response", http.StatusInternalServerError)

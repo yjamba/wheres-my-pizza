@@ -2,10 +2,12 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"wheres-my-pizza/internal/order/domain/models"
 	"wheres-my-pizza/internal/order/handlers/dto"
+	"wheres-my-pizza/internal/order/repository"
 	"wheres-my-pizza/internal/order/services"
 )
 
@@ -32,8 +34,9 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	order = &models.Order{
-		CustomerName: orderRequest.CustomerName,
-		Type:         models.OrderType(orderRequest.OrderType),
+		CustomerName:    orderRequest.CustomerName,
+		Type:            models.OrderType(orderRequest.OrderType),
+		DeliveryAddress: orderRequest.DeliveryAddress,
 	}
 
 	for _, itemReq := range orderRequest.OrderItems {
@@ -46,6 +49,10 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 	id, err := h.service.CreateOrder(r.Context(), order)
 	if err != nil {
+		if errors.Is(err, repository.ErrDBNoConnection) {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

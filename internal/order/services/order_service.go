@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+	"unicode"
 
 	"wheres-my-pizza/internal/order/domain/models"
 	"wheres-my-pizza/internal/order/domain/ports"
@@ -42,6 +43,13 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 	if len(order.CustomerName) < 1 || len(order.CustomerName) > 100 {
 		s.logger.Error("", slog.String("action", ErrInvalidCustomerName.Error()))
 		return "", ErrInvalidCustomerName
+	}
+
+	for _, letter := range order.CustomerName {
+		if letter != ' ' && !unicode.IsLetter(letter) {
+			s.logger.Error("", slog.String("action", ErrInvalidCustomerName.Error()))
+			return "", ErrInvalidCustomerName
+		}
 	}
 
 	if order.Type != models.OrderTypeDineIn &&

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 	"wheres-my-pizza/internal/order/domain/ports"
 	shared "wheres-my-pizza/internal/shared/postgres"
 )
+
+var ErrDBNoConnection = errors.New("DB no connection")
 
 type OrderRepository struct {
 	db            *shared.DB
@@ -25,7 +28,7 @@ func NewOrderRepository(db *shared.DB, statusLogRepo ports.StatusRepository) por
 func (o *OrderRepository) GetByID(ctx context.Context, id string) (*models.Order, error) {
 	tx, err := o.db.GetConn().BeginTx(ctx, nil)
 	if err != nil {
-		return nil, err
+		return nil, ErrDBNoConnection
 	}
 
 	defer tx.Rollback()
@@ -80,7 +83,7 @@ func (o *OrderRepository) GetByID(ctx context.Context, id string) (*models.Order
 func (o *OrderRepository) Save(ctx context.Context, order *models.Order) (string, error) {
 	tx, err := o.db.GetConn().BeginTx(ctx, nil)
 	if err != nil {
-		return "", err
+		return "", ErrDBNoConnection
 	}
 
 	defer tx.Rollback()

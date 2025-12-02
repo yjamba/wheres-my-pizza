@@ -71,6 +71,17 @@ func (k *KitchenRepository) UpdateOrderStatus(ctx context.Context, orderID uint6
 		return fmt.Errorf("failed to update order status: %w", err)
 	}
 
+	log := &models.OrderStatusLog{
+		OrderID:   orderID,
+		Status:    status,
+		ChangedBy: "kitchen-service",
+		ChangeAt:  time.Now(),
+		Notes:     "",
+	}
+
+	if err := k.statusLogRepo.SaveWithTx(ctx, tx, log); err != nil {
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
@@ -93,7 +104,6 @@ func (k *KitchenRepository) RegisterWorker(ctx context.Context, worker *models.W
 		time.Now(),
 		0,
 	).Scan(&worker.ID)
-
 	if err != nil {
 		return fmt.Errorf("failed to register worker: %w", err)
 	}

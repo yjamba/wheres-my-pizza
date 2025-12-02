@@ -44,20 +44,6 @@ func (app *NotificationApp) Run(ctx context.Context) error {
 		return err
 	}
 
-	if err := app.rmq.Ch.QueueBind(
-		"notifications_queue",
-		"",
-		messages.NotificationExchange,
-		false,
-		nil,
-	); err != nil {
-		app.logger.Error("queue_bind_failed",
-			slog.String("action", "queue_bind_failed"),
-			slog.String("error", err.Error()),
-		)
-		return err
-	}
-
 	notificationService := service.NewNotificationService(app.logger)
 
 	// Use existing ConsumeWithHandler method
@@ -69,6 +55,20 @@ func (app *NotificationApp) Run(ctx context.Context) error {
 		},
 	)
 	if err != nil {
+		return err
+	}
+
+	if err := app.rmq.Ch.QueueBind(
+		"notifications_queue",
+		"",
+		messages.NotificationExchange,
+		false,
+		nil,
+	); err != nil {
+		app.logger.Error("queue_bind_failed",
+			slog.String("action", "queue_bind_failed"),
+			slog.String("error", err.Error()),
+		)
 		return err
 	}
 
