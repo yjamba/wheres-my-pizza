@@ -11,6 +11,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
 	"wheres-my-pizza/internal/kitchen/service"
 	"wheres-my-pizza/internal/shared/broker/messages"
 
@@ -104,9 +105,9 @@ func (w *KitchenWorker) Start(ctx context.Context, prefetch int, heartbeatInterv
 	for {
 		select {
 		case <-ctx.Done():
-			return w.shutdown(ctx)
+			return w.Shutdown(ctx)
 		case <-sigChan:
-			return w.shutdown(ctx)
+			return w.Shutdown(ctx)
 		case msg := <-messages:
 			w.handleMessage(ctx, msg)
 		}
@@ -164,7 +165,7 @@ func (w *KitchenWorker) heartbeatLoop(ctx context.Context) {
 	}
 }
 
-func (w *KitchenWorker) shutdown(ctx context.Context) error {
+func (w *KitchenWorker) Shutdown(ctx context.Context) error {
 	w.logger.Info("graceful_shutdown",
 		slog.String("action", "graceful_shutdown"),
 		slog.String("worker_name", w.workerName),

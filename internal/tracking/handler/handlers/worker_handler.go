@@ -26,6 +26,7 @@ func NewWorkerHandler(
 }
 
 func (h *WorkerHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
+	h.logger.Debug("", slog.String("action", "request_received"), slog.String("message", "Request received"))
 	workers, err := h.workerService.GetWorkersStatuses(r.Context())
 	if err != nil {
 		h.logger.Error("", slog.String("action", "db_query_failed"), slog.String("error", err.Error()))

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
 	"wheres-my-pizza/internal/tracking/domain/models"
 	"wheres-my-pizza/internal/tracking/domain/ports"
 )
@@ -34,6 +35,8 @@ func NewOrderHandler(
 func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 	orderNumber := r.PathValue(OrderPathValue)
 
+	h.logger.Debug("", slog.String("action", "request_received"), slog.String("message", "Request received"))
+
 	if orderNumber == "" {
 		http.Error(w, "order_number is required", http.StatusBadRequest)
 		return
@@ -62,6 +65,8 @@ func (h *OrderHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
 	orderNumber := r.PathValue(OrderPathValue)
+
+	h.logger.Debug("", slog.String("action", "request_received"), slog.String("message", "Request received"))
 
 	if orderNumber == "" {
 		http.Error(w, "order_number is required", http.StatusBadRequest)

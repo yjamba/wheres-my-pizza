@@ -170,6 +170,16 @@ func (s *KitchenService) ProcessOrder(
 		return err
 	}
 
+	s.worker.OrdersProcessed++
+
+	if err := s.repo.UpdateWorkerProcessedOrders(ctx, s.worker.ID, s.worker.OrdersProcessed); err != nil {
+		s.logger.Error("db_transaction_failed",
+			slog.String("action", "db_transaction_failed"),
+			slog.String("error", err.Error()),
+		)
+		return err
+	}
+
 	// Publish status update - ready
 	if err := s.publishStatusUpdate(msg.OrderNumber, "cooking", "ready"); err != nil {
 		s.logger.Error("rabbitmq_publish_failed",
@@ -244,11 +254,11 @@ func (s *KitchenService) Shutdown(ctx context.Context) error {
 
 func (s *KitchenService) publishStatusUpdate(orderNumber, oldStatus, newStatus string) error {
 	message := map[string]interface{}{
-		"order_number":        orderNumber,
-		"old_status":          oldStatus,
-		"new_status":          newStatus,
-		"changed_by":          s.worker.Name,
-		"timestamp":           time.Now().Format(time.RFC3339),
+		"order_number":         orderNumber,
+		"old_status":           oldStatus,
+		"new_status":           newStatus,
+		"changed_by":           s.worker.Name,
+		"timestamp":            time.Now().Format(time.RFC3339),
 		"estimated_completion": time.Now().Add(s.GetCookingTime("takeout")).Format(time.RFC3339),
 	}
 

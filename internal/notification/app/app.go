@@ -3,9 +3,6 @@ package app
 import (
 	"context"
 	"log/slog"
-	"os"
-	"os/signal"
-	"syscall"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
@@ -77,19 +74,5 @@ func (app *NotificationApp) Run(ctx context.Context) error {
 		slog.String("message", "Notification subscriber started and listening for messages"),
 	)
 
-	// Handle graceful shutdown
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	<-sigChan
-
-	app.logger.Info("graceful_shutdown",
-		slog.String("action", "graceful_shutdown"),
-		slog.String("message", "Shutting down notification subscriber"),
-	)
-
 	return nil
-}
-
-func (app *NotificationApp) Close() error {
-	return app.rmq.Close()
 }

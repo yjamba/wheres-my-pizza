@@ -26,6 +26,23 @@ func NewKitchenRepository(db *shared.DB, statusLogRepo ports.StatusLogRepo, logg
 	}
 }
 
+func (k *KitchenRepository) UpdateWorkerProcessedOrders(ctx context.Context, workerID uint64, ordersProcessed int) error {
+	query := `UPDATE workers SET orders_processed = $1 WHERE id = $2`
+	tx, err := k.db.GetConn().BeginTx(ctx, nil)
+	defer tx.Rollback()
+
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+
+	_, err = tx.ExecContext(ctx, query, ordersProcessed, workerID)
+	if err != nil {
+		return fmt.Errorf("failed to update worker processed order")
+	}
+
+	return tx.Commit()
+}
+
 func (k *KitchenRepository) GetOrderByNumber(ctx context.Context, orderNumber string) (*models.Order, error) {
 	query := `
 	SELECT id, number, customer_name, type, status, processed_by, completed_at, total_amount, priority

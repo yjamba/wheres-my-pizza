@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+
 	"wheres-my-pizza/internal/kitchen/repository"
 	"wheres-my-pizza/internal/kitchen/service"
 	"wheres-my-pizza/internal/kitchen/worker"
@@ -39,6 +40,7 @@ type KitchenCommand struct {
 	prefetch          int
 
 	service *service.KitchenService
+	worker  *worker.KitchenWorker
 }
 
 func NewKitchenCommand(db *postgres.DB, rabbit *rabbitmq.RMQ, logger *slog.Logger) CLICommand {
@@ -77,7 +79,7 @@ func (k *KitchenCommand) Execute(ctx context.Context) error {
 		return fmt.Errorf("prefetch must be greater than 0")
 	}
 
-	worker := worker.NewKitchenWorker(
+	k.worker = worker.NewKitchenWorker(
 		k.service,
 		k.rabbit.Ch,
 		k.logger,
@@ -85,7 +87,7 @@ func (k *KitchenCommand) Execute(ctx context.Context) error {
 		k.orderTypes,
 	)
 
-	if err := worker.Start(ctx, k.prefetch, k.heartbeatInterval); err != nil {
+	if err := k.worker.Start(ctx, k.prefetch, k.heartbeatInterval); err != nil {
 		return err
 	}
 

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"wheres-my-pizza/internal/app"
 	"wheres-my-pizza/internal/app/config"
@@ -14,7 +12,8 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	env.LoadEnvFile(".env")
 
 	config := config.LoadConfig()
@@ -26,21 +25,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	go func() {
-		if err := app.Run(ctx); err != nil {
-			logger.Error(fmt.Sprintf("Failed to run app: %v", err))
-			os.Exit(1)
-		}
-	}()
-
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	<-sigChan
-
-	if err := app.Shutdown(); err != nil {
-		logger.Error(fmt.Sprintf("Failed to shutdown app: %v", err))
-		os.Exit(1)
+	if err := app.Run(ctx); err != nil {
+		logger.Error(fmt.Sprintf("Failed to run app: %v", err))
+		cancel()
 	}
-
-	logger.Info("", "action", "app_shutdown_complete", "message", "Application shutdown complete")
 }
