@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"log/slog"
+
 	"wheres-my-pizza/internal/notification/app"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 )

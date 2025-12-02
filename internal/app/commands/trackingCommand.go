@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+
 	"wheres-my-pizza/internal/shared/postgres"
 	"wheres-my-pizza/internal/tracking/handler"
 	"wheres-my-pizza/internal/tracking/handler/handlers"

@@ -2,6 +2,7 @@ package rabbitmq
 
 import (
 	"fmt"
+
 	"wheres-my-pizza/internal/shared/broker"
 
 	amqp "github.com/rabbitmq/amqp091-go"

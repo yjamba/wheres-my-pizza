@@ -5,9 +5,7 @@ import (
 	"time"
 )
 
-var (
-	ErrWorkerNotFound = errors.New("worker not found")
-)
+var ErrWorkerNotFound = errors.New("worker not found")
 
 type Worker struct {
 	WorkerName      string

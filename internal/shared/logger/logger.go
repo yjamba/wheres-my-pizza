@@ -6,9 +6,11 @@ import (
 	"os"
 )
 
-var Log *slog.Logger
-var serviceName string
-var hostname string
+var (
+	Log         *slog.Logger
+	serviceName string
+	hostname    string
+)
 
 func Init() *slog.Logger {
 	opts := slog.HandlerOptions{
