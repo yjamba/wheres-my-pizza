@@ -10,7 +10,6 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 
 	service "wheres-my-pizza/internal/notification/services"
-	"wheres-my-pizza/internal/shared/broker"
 	"wheres-my-pizza/internal/shared/broker/messages"
 	"wheres-my-pizza/internal/shared/broker/rabbitmq"
 )
@@ -20,25 +19,11 @@ type NotificationApp struct {
 	logger *slog.Logger
 }
 
-func NewNotificationApp(brokerConfig *broker.BrokerConfig, logger *slog.Logger) (*NotificationApp, error) {
-	rmq, err := rabbitmq.New(brokerConfig)
-	if err != nil {
-		logger.Error("rabbitmq_connection_failed",
-			slog.String("action", "rabbitmq_connection_failed"),
-			slog.String("error", err.Error()),
-		)
-		return nil, err
-	}
-
-	logger.Info("rabbitmq_connected",
-		slog.String("action", "rabbitmq_connected"),
-		slog.String("message", "Connected to RabbitMQ"),
-	)
-
+func NewNotificationApp(broker *rabbitmq.RMQ, logger *slog.Logger) *NotificationApp {
 	return &NotificationApp{
-		rmq:    rmq,
+		rmq:    broker,
 		logger: logger,
-	}, nil
+	}
 }
 
 func (app *NotificationApp) Run(ctx context.Context) error {

@@ -50,46 +50,50 @@ func (a *App) Init() error {
 
 	a.logger = logger.InitWithService(a.service)
 
-	a.db = postgres.NewDB(a.config.DB)
-	if err := a.db.Connect(); err != nil {
-		a.logger.Error(
+	if a.service == "order-service" || a.service == "kitchen-worker" || a.service == "tracking-service" {
+		a.db = postgres.NewDB(a.config.DB)
+		if err := a.db.Connect(); err != nil {
+			a.logger.Error(
+				"",
+				slog.String("action", "db_connection_failed"),
+				slog.String("message", err.Error()),
+			)
+			return err
+		}
+	}
+
+	if a.service == "order-service" || a.service == "kitchen-worker" || a.service == "notification-subscriber" {
+		logger.Info(
 			"",
-			slog.String("action", "db_connection_failed"),
-			slog.String("message", err.Error()),
+			slog.String("action", "db_connected"),
+			slog.String("message", "Database connection established successfully"),
 		)
-		return err
-	}
 
-	logger.Info(
-		"",
-		slog.String("action", "db_connected"),
-		slog.String("message", "Database connection established successfully"),
-	)
-
-	rabbitMq, err := rabbitmq.New(a.config.BrokerConfig)
-	if err != nil {
-		a.logger.Error(
+		rabbitMq, err := rabbitmq.New(a.config.BrokerConfig)
+		if err != nil {
+			a.logger.Error(
+				"",
+				slog.String("action", "rabbitmq_connection_failed"),
+				slog.String("message", err.Error()),
+			)
+			return err
+		}
+		a.logger.Info(
 			"",
-			slog.String("action", "rabbitmq_connection_failed"),
-			slog.String("message", err.Error()),
+			slog.String("action", "rabbitmq_connected"),
+			slog.String("message", "RabbitMQ connection established successfully"),
 		)
-		return err
-	}
-	a.logger.Info(
-		"",
-		slog.String("action", "rabbitmq_connected"),
-		slog.String("message", "RabbitMQ connection established successfully"),
-	)
-	a.rabbitMq = rabbitMq
+		a.rabbitMq = rabbitMq
 
-	if err := a.rabbitMq.DeclareExchange(messages.OrderExchange, "topic", true, false, false, false, nil); err != nil {
-		a.logger.Error("failed to declare orders_topic exchange", slog.String("error", err.Error()))
-		return err
-	}
+		if err := a.rabbitMq.DeclareExchange(messages.OrderExchange, "topic", true, false, false, false, nil); err != nil {
+			a.logger.Error("failed to declare orders_topic exchange", slog.String("error", err.Error()))
+			return err
+		}
 
-	if err := a.rabbitMq.DeclareExchange(messages.NotificationExchange, "fanout", true, false, false, false, nil); err != nil {
-		a.logger.Error("failed to declare notifications_fanout exchange", slog.String("error", err.Error()))
-		return err
+		if err := a.rabbitMq.DeclareExchange(messages.NotificationExchange, "fanout", true, false, false, false, nil); err != nil {
+			a.logger.Error("failed to declare notifications_fanout exchange", slog.String("error", err.Error()))
+			return err
+		}
 	}
 
 	return nil
@@ -110,7 +114,7 @@ func (a *App) Run(ctx context.Context) error {
 	case "tracking-service":
 		command = commands.NewTrackingCommand(a.db, a.logger)
 	case "notification-subscriber":
-		command = commands.NewNotificationCommand(a.config.BrokerConfig, a.logger)
+		command = commands.NewNotificationCommand(a.rabbitMq, a.logger)
 	default:
 		return fmt.Errorf("unknown mode: %s", a.service)
 	}
@@ -125,6 +129,17 @@ func (a *App) Run(ctx context.Context) error {
 	if err := command.Execute(ctx); err != nil {
 		a.logger.Error("Error executing command: " + err.Error())
 		return err
+	}
+
+	return nil
+}
+
+func (a *App) Shutdown() error {
+	if a.db != nil {
+		return a.db.Close()
+	}
+	if a.rabbitMq != nil {
+		return a.rabbitMq.Close()
 	}
 
 	return nil
