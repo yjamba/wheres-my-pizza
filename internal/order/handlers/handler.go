@@ -37,6 +37,7 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		CustomerName:    orderRequest.CustomerName,
 		Type:            models.OrderType(orderRequest.OrderType),
 		DeliveryAddress: orderRequest.DeliveryAddress,
+		TableNumber:     orderRequest.TableNumber,
 	}
 
 	for _, itemReq := range orderRequest.OrderItems {

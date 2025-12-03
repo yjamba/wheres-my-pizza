@@ -106,13 +106,23 @@ func (s *OrderService) CreateOrder(ctx context.Context, order *models.Order) (st
 			return "", err
 		}
 
-		tableNumber := s.orderRepo.GetAvailableTable(ctx)
-		if tableNumber == -1 {
-			s.logger.Error("", slog.String("action", "validation_failed"))
-			return "", errors.New("no available tables")
+		if order.TableNumber <= 0 || order.TableNumber > 100 {
+			err := fmt.Errorf("invalid table number: %d", order.TableNumber)
+			s.logError("validation_failed", err)
+			return "", err
 		}
 
-		order.TableNumber = tableNumber
+		isAvailable, err := s.orderRepo.CheckIsTableAvailable(ctx, order.TableNumber)
+		if err != nil {
+			s.logError("db_transaction_failed", err)
+			return "", err
+		}
+
+		if !isAvailable {
+			err := fmt.Errorf("table %d is not available", order.TableNumber)
+			s.logError("table_not_available", err)
+			return "", err
+		}
 	}
 
 	totalAmount := 0.0
