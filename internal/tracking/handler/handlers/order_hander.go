@@ -29,6 +29,7 @@ func NewOrderHandler(
 	return &OrderHandler{
 		orderRepo:       orderRepo,
 		orderStatusRepo: orderStatusRepo,
+		logger:          logger,
 	}
 }
 
